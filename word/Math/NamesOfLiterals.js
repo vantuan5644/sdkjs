@@ -450,7 +450,8 @@
 		for (let i = 0; i < arrStr.length; i++)
 		{
 			strWord = strWord + arrStr[i];
-			if (this.LaTeXSpecial && this.LaTeXSpecial[strWord])
+			// an entry's value can be empty (\! adds no character)
+			if (this.LaTeXSpecial && this.LaTeXSpecial[strWord] !== undefined)
 				return strWord;
 		}
 	};
@@ -1282,12 +1283,16 @@
 			" "			:	" ",
 
 			"\\ "		:	" ",
-			"\\quad"	:	" "
-			// "\\qquad"	:	"  ",
-			// "\:"		:	" ",
-			// "\;"		:	" ",
-			//"\!"		:	"",
-
+			"\\quad"	:	" ",		// 1 em, the character \quad gives in Unicode input too
+			"\\qquad"	:	"  ",	// 2 em
+		};
+		// LaTeX's spacing commands \, \: \; \! are a backslash and a punctuation
+		// mark, which the word reader stops at, so they are matched as specials.
+		this.LaTeXSpecial = {
+			"\\,"		:	" ",		// 3/18 em, as \thinsp
+			"\\:"		:	" ",		// 4/18 em, as \medsp
+			"\\;"		:	" ",		// 5/18 em, as \thicksp
+			"\\!"		:	"",			// -3/18 em has no character: it adds nothing
 		};
 		this.Init();
 	}
