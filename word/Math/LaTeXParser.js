@@ -147,14 +147,21 @@
 			if (isEndFunc && isEndFunc())
 				return arrExp;
 
+			let oBefore = this.oLookahead;
 			if (this.IsElementLiteral())
 			{
-				arrExp.push(this.GetExpressionLiteral(undefined, isEndFunc))
+				let oExp = this.GetExpressionLiteral(undefined, isEndFunc);
+				if (oBefore !== this.oLookahead)
+				{
+					arrExp.push(oExp);
+					continue;
+				}
 			}
-			else
+			// Nothing reads this token, so it is kept as text. It is always
+			// consumed: a token left in place made this loop spin forever.
 			{
 				let oData = this.oLookahead;
-				this.EatToken(this.oLookahead.class);
+				this.oLookahead = this.oTokenizer.GetNextToken();
 				let strValue = oData.data;
 				let oStyle = oData.style;
 
@@ -688,6 +695,11 @@
 		{
 			return this.GetOperatorName();
 		}
+		else if (this.IsGetBelowAboveLiteral())
+		{
+			// \above or \below with nothing before it: an empty base
+			return this.GetBelowAboveLiteral();
+		}
 		else if (this.oLookahead.data === "/")
 		{
 			this.EatToken(this.oLookahead.class);
@@ -822,7 +834,7 @@
 		this.EatToken(this.oLookahead.class);
 		let oContent = this.GetArguments(1);
 
-		if(base && base.type === Struc.func || base.type === Struc.func_lim)
+		if (base && (base.type === Struc.func || base.type === Struc.func_lim))
 		{
 			this.SkipFreeSpace();
 			let third = this.GetArguments(1);
@@ -840,7 +852,7 @@
 			}
 		}
 
-		let strNewBaseValue = AscMath.ConvertWord(base.value, true);
+		let strNewBaseValue = base && typeof base.value === "string" && AscMath.ConvertWord(base.value, true);
 		if (strNewBaseValue)
 			base.value = strNewBaseValue;
 
@@ -1697,6 +1709,7 @@
 
 		while (this.IsExpressionLiteral(arrBreakSymbol) && (!fBreak || !fBreak()))
 		{
+			let oBefore = this.oLookahead;
 			if (this.IsPreScript())
 			{
 				let el = this.GetPreScriptLiteral();
@@ -1708,6 +1721,16 @@
 				let el = this.GetWrapperElementLiteral();
 				if (el)
 					arrExpList.push(el);
+			}
+
+			// A token that the readers above accept but none consumes would
+			// loop here forever and freeze the editor: keep it as text instead.
+			if (oBefore === this.oLookahead)
+			{
+				if (oBefore.data === undefined)
+					break;
+				arrExpList.push({type: Struc.char, value: oBefore.data, style: oBefore.style});
+				this.oLookahead = this.oTokenizer.GetNextToken();
 			}
 		}
 
