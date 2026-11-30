@@ -830,6 +830,10 @@
 			"\\left" : 1,
 		};
 		this.Init();
+		// amsmath's norm and absolute-value delimiters. Added after Init, which
+		// would also make ‖ and | opening brackets in Unicode input.
+		this.LaTeX["\\lVert"] = "‖";
+		this.LaTeX["\\lvert"] = "|";
 	}
 	TokenOpenBrackets.prototype = Object.create(LexerLiterals.prototype);
 	TokenOpenBrackets.prototype.constructor = TokenOpenBrackets;
@@ -893,6 +897,9 @@
 			"⟧" : "⟧",
 		};
 		this.Init();
+		// see TokenOpenBrackets
+		this.LaTeX["\\rVert"] = "‖";
+		this.LaTeX["\\rvert"] = "|";
 	}
 	TokenCloseBrackets.prototype = Object.create(LexerLiterals.prototype);
 	TokenCloseBrackets.prototype.constructor = TokenCloseBrackets;
@@ -909,7 +916,7 @@
 		this.id = 6;
 		this.Unicode = {};
 		this.LaTeXSpecial = {
-			"\\|" : "|",
+			"\\|" : "‖", // \| is LaTeX's double bar, as \Vert
 		};
 		this.LaTeX = {
 			"\\norm" : "‖",
@@ -3130,7 +3137,7 @@
 			".": -1,
 			"\\{": "{".charCodeAt(0),
 			"\\}": "}".charCodeAt(0),
-			"\\|": "|".charCodeAt(0),
+			"\\|": "‖".charCodeAt(0), // the double bar, as \Vert
 			"|": 124,
 			"〖": -1,
 			"〗": -1,
