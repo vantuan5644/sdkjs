@@ -725,6 +725,21 @@ CMathText.prototype.IsAccent = function ()
 {
 	return AscMath.MathLiterals.accent.SearchU[String.fromCharCode(this.value)] != undefined;
 }
+// Widths of the Unicode spaces whose width is a fixed part of an em. TeX's
+// math spaces are in eighteenths: \, 3, \: 4, \; 5 (U+2005 keeps its own 1/4).
+// U+2007 and U+2008 (figure, punctuation) depend on the font, so are left out.
+var MathSpaceWidthsEm = {
+	0x2000 : 1 / 2,		// en quad
+	0x2001 : 1,			// em quad
+	0x2002 : 1 / 2,		// en space
+	0x2003 : 1,			// em space, \quad
+	0x2004 : 1 / 3,		// three-per-em
+	0x2005 : 1 / 4,		// four-per-em, \;
+	0x2006 : 1 / 6,		// six-per-em
+	0x2009 : 3 / 18,	// thin space, \,
+	0x200A : 1 / 18,	// hair space
+	0x205F : 4 / 18		// medium mathematical space, \:
+};
 CMathText.prototype.Measure = function(oMeasure, TextPr, InfoMathText)
 {
 	/*
@@ -833,6 +848,17 @@ CMathText.prototype.Measure = function(oMeasure, TextPr, InfoMathText)
 			width = metricsTxt.Width;
 	}
 
+	// A space character gets the width its definition gives it, in ems of the
+	// current size. The font the editor uses for Cambria Math draws the em,
+	// thin and medium spaces as wide as an ordinary space, so \quad, \, and \:
+	// all looked alike.
+	var nSpaceEm = !this.bJDraw && MathSpaceWidthsEm[this.value];
+	if (nSpaceEm)
+	{
+		var nFontSize = InfoMathText.private_GetFontSize(this.FontSlot) * InfoMathText.GetFontKoef(this.FontSlot);
+		width = nSpaceEm * nFontSize * g_dKoef_pt_to_mm;
+	}
+
 	this.size.width  = width;
 	this.size.height = height;
 	this.size.ascent = ascent;
@@ -921,7 +947,7 @@ CMathText.prototype.Draw = function(x, y, pGraphics, InfoTextPr)
 		else if (Asc.editor.ShowParaMarks && this.value === 8197) //draw \thicksp
 		{
 			// for some reason, word does not use a Unicode character for "Four-Per-Em Space", but a drawn rectangle
-			pGraphics.FillTextCode(X + this.size.width, Y, this.value)
+			// (the space's own glyph is not drawn: the editor's font lacks it and drew a box)
 			let heightOfRect = this.size.width * 3;
 
 			let penW = 0.02;
@@ -958,6 +984,11 @@ CMathText.prototype.Draw = function(x, y, pGraphics, InfoTextPr)
 			{
 				pGraphics.SetFontSlot(this.FontSlot, smallcaps_Koef);
 				pGraphics.FillTextCode(X, Y, nUpperStr);
+			}
+			else if (MathSpaceWidthsEm[this.value])
+			{
+				// a space shows nothing; a font without its glyph would draw
+				// the missing-glyph box instead (U+2005 in the editor's font)
 			}
 			else
 			{
