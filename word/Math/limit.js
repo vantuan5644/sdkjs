@@ -526,7 +526,21 @@ CMathFunc.prototype.GetTextOfElement = function(oMathText)
 		let oFirstPosInNameContent	= oFuncNameContent.GetFirstPos();
 
 		if (AscMath.functionNames.includes(strFunc) || AscMath.LimitFunctions.includes(strFunc))
+		{
 			oFuncNameContent.AddBefore(oFirstPosInNameContent, oSlashesTextForName);
+		}
+		else if (strFunc.length > 0)
+		{
+			// Any other name was written as bare letters, which read back as
+			// variables (softmax{(z)}, or arg\,max\below{x}{f}, whose limit then
+			// went to "max" alone). \operatorname reads back as this function;
+			// the star keeps a limit under or over the name.
+			let strRest		= oFuncNameContent.GetText().slice(strFunc.length);
+			let isLimits	= oFuncName.Content.some(function (oItem) { return oItem instanceof CLimit; });
+			let oFirstStyle	= oFuncNameContent.GetFirstStyle();
+			oFuncNameContent = new AscMath.MathTextAndStyles(true);
+			oFuncNameContent.AddText(new AscMath.MathText("\\operatorname" + (isLimits ? "*" : "") + "{" + strFunc + "}" + strRest, oFirstStyle));
+		}
 
 		oMathText.Add(oFuncNameContent, true, 0);
 		oMathText.SetGlobalStyle(oFuncName);
