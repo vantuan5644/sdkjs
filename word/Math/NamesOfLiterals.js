@@ -1318,19 +1318,25 @@
 	}
 	TokenFunctionLiteral.prototype = Object.create(LexerLiterals.prototype);
 	TokenFunctionLiteral.prototype.constructor = TokenFunctionLiteral;
+	// A LaTeX function name is a command: "\max". Without the backslash check,
+	// the letters "tmax" in "softmax" matched as \max and the t was lost.
+	function IsLaTeXCommand(str)
+	{
+		return typeof str === "string" && str[0] === "\\";
+	}
 	TokenFunctionLiteral.prototype.IsLaTeXInclude = function (str)
 	{
-		if (MathAutoCorrectionFuncNames.includes(str.slice(1)) || limitFunctions.includes(str.slice(1)))
+		if (IsLaTeXCommand(str) && (MathAutoCorrectionFuncNames.includes(str.slice(1)) || limitFunctions.includes(str.slice(1))))
 			return str;
 	};
 	TokenFunctionLiteral.prototype.IsLaTeXIncludeNormal = function (str)
 	{
-		if (MathAutoCorrectionFuncNames.includes(str.slice(1)))
+		if (IsLaTeXCommand(str) && MathAutoCorrectionFuncNames.includes(str.slice(1)))
 			return str;
 	}
 	TokenFunctionLiteral.prototype.IsLaTeXIncludeLimit = function (str)
 	{
-		if (limitFunctionsLaTeX.includes(str.slice(1)))
+		if (IsLaTeXCommand(str) && limitFunctionsLaTeX.includes(str.slice(1)))
 			return str;
 	}
 	TokenFunctionLiteral.prototype.IsUnicodeInclude = function(arrStr)
