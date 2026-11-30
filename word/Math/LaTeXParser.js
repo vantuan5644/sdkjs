@@ -197,43 +197,34 @@
 	{
 		return this.ReadTokensWhileEnd(Literals.other, Struc.other);
 	};
+	// Plain spaces are skipped, as in LaTeX; a spacing command (\quad, \, \;,
+	// \emsp, \thinsp...) becomes its space character, and \! nothing. The token
+	// is always eaten: returning without eating it, as happened for every
+	// command but "\ " and \quad, left the caller's loop spinning forever.
 	CLaTeXParser.prototype.GetSpaceLiteral = function ()
 	{
-		// LaTex skip all normal spaces
 		while (this.oLookahead.data === " ")
-		{
 			this.EatToken(this.oLookahead.class);
+
+		if (this.oLookahead.class !== Literals.space.id)
+			return;
+
+		let oStyle		= this.oLookahead.style;
+		let strToken	= this.oLookahead.data;
+		this.EatToken(this.oLookahead.class);
+
+		let strSpace = Literals.space.LaTeX[strToken];
+		if (strSpace === undefined && Literals.space.LaTeXSpecial)
+			strSpace = Literals.space.LaTeXSpecial[strToken];
+
+		if (typeof strSpace !== "string" || strSpace === "")
+			return;
+
+		return {
+			type: Struc.char,
+			value: strSpace,
+			style: oStyle
 		}
-
-		let oStyle = this.oLookahead.style;
-
-		if (this.oLookahead.data === "\\ "
-			|| this.oLookahead.data === "\\quad"
-			// || this.oLookahead.data === "\\:"
-			// || this.oLookahead.data === "\\;"
-		)
-		{
-			let strSpace = "";
-
-			if (this.oLookahead.data === "\\ ")
-				strSpace = " ";
-			else if (this.oLookahead.data === "\\quad")
-				strSpace = " ";
-			// else if (this.oLookahead.data === "\\:")
-			// 	strSpace = " ";
-			// else if (this.oLookahead.data === "\\;")
-			// 	strSpace = " ";
-
-			this.EatToken(this.oLookahead.class)
-
-			return {
-				type: Struc.char,
-				value: strSpace,
-				style: oStyle
-			}
-		}
-
-		//this.ReadTokensWhileEnd(Literals.space, Struc.space);
 	};
 	CLaTeXParser.prototype.GetNumberLiteral = function ()
 	{
