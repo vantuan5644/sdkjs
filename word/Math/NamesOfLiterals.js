@@ -4267,7 +4267,7 @@
 		"⬇" : "\\dsmash",
 
 		"∅" : "\\emptyset",
-		" " : "\\emsp",
+		" " : "\\quad", // LaTeX's 1 em space; \emsp reads back the same
 		"〗" : "\\end",
 		" " : "\\ensp",
 		"█" : "\\eqarray",
@@ -4368,7 +4368,7 @@
 		"⃖" : "\\lvec",
 
 		"↦" : "\\mapsto",
-		" " : "\\medsp",
+		" " : "\\:", // as \medsp, in LaTeX's own spelling
 		"∣" : "\\mid",
 		"ⓜ" : "\\middle",
 		"∓" : "\\mp",
@@ -4398,7 +4398,6 @@
 		"∏" : "\\prod",
 
 		"\\qdrt": "∜",
-		"\\quad": " ",
 
 		"〉" : "\\rangle",
 		"⟫" : "\\Rangle",
@@ -4476,8 +4475,9 @@
 		"∑" : "\\sum",
 		"↙" : "\\swarrow",
 
-		" " : "\\thicksp",
+		" " : "\\;", // as \thicksp
 		" " : "\\thinsp",
+		" " : "\\,", // the thin space \, reads as
 		"̃" : "\\tilde",
 		"×" : "\\times",
 		"⊤" : "\\top",
