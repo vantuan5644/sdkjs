@@ -82,8 +82,11 @@
 		}
 		else
 		{
+			// In a matrix, & ends a cell even right after a letter: a&b is two
+			// cells (& is a character token, so the run used to take it in).
 			while (this.oLookahead.class === arrTypeOfLiteral.id
 				&& this.EscapeSymbol !== this.oLookahead.data
+				&& !(this.isNowMatrix && this.oLookahead.data === "&" && styles.length > 0)
 				&& (styles.length === 0 || styles[styles.length - 1].IsStyleEqual(this.oLookahead.style)))
 			{
 				let oCurrentItem	= this.oLookahead;
@@ -1435,6 +1438,7 @@
 				strMatrixType = "";
 		}
 
+		let isWasMatrix = this.isNowMatrix;
 		this.isNowMatrix = true;
 
 		let name = this.EatToken(this.oLookahead.class).data;
@@ -1452,7 +1456,7 @@
 
 		let data = this.GetContentOfMatrixOrArray(function (oThis) {return oThis.IsEndMatrixLiteral()});
 
-		this.isNowMatrix = false;
+		this.isNowMatrix = isWasMatrix; // a matrix can sit in another's cell
 
 		return {
 			type:	Struc.matrix,
@@ -1471,6 +1475,10 @@
 		styles.head				= this.oLookahead.style;
 		styles.cols				= {};
 		styles.rows				= {};
+
+		// matrices, arrays and aligned blocks all come through here
+		let isWasMatrix			= this.isNowMatrix;
+		this.isNowMatrix		= true;
 
 		while (this.oLookahead.class !== undefined && !oFunc(this))
 		{
@@ -1498,8 +1506,11 @@
 		for (let i = 0; i < arrMatrixContent.length; i++)
 		{
 			let arrContent				= arrMatrixContent[i];
-			intMaxLengthOfMatrixRow		= arrContent.length;
-			intIndexOfMaxMatrixRow		= i;
+			if (arrContent.length > intMaxLengthOfMatrixRow) // the longest row, not the last
+			{
+				intMaxLengthOfMatrixRow		= arrContent.length;
+				intIndexOfMaxMatrixRow		= i;
+			}
 		}
 
 		for (let i = 0; i < arrMatrixContent.length; i++)
@@ -1518,6 +1529,8 @@
 		{
 			this.EatToken(this.oLookahead.class)
 		}
+
+		this.isNowMatrix = isWasMatrix;
 
 		return {
 			value: arrMatrixContent,
