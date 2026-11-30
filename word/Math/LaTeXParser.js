@@ -707,19 +707,59 @@
 	{
 		return this.oLookahead.data === "\\operatorname"
 	};
+	// \operatorname{softmax}(z) builds the same function object as \sin(z), and
+	// \operatorname*{argmax}_x f the same as \max_x f (the subscript goes under
+	// the name). The name was read as arg.value, which a parsed argument does
+	// not have, so it always came out empty.
 	CLaTeXParser.prototype.GetOperatorName = function ()
 	{
-		let style = this.oLookahead.style;
-		this.EatToken(this.oLookahead.class);
+		let oOperatorName	= this.EatToken(this.oLookahead.class);
+		let isLimits		= false;
 
-		let arg = this.GetArguments(1);
-
-		return {
-			type: Struc.func_lim,
-			value: arg.value,
-			style: style, 
+		if (this.oLookahead.data === "*")
+		{
+			isLimits = true;
+			this.EatToken(this.oLookahead.class);
 		}
+
+		let oName	= this.GetArguments(1);
+		let strName	= GetPlainText(oName);
+
+		return this.GetFuncLiteral(oOperatorName, {
+			name		: strName !== undefined
+				? {type: Struc.char, value: strName, style: oOperatorName.style}
+				: oName,
+			isLimits	: isLimits,
+		});
 	};
+	// The text of a parsed argument made only of characters and spaces, as one
+	// string; undefined when it holds anything else (a fraction, a font...).
+	function GetPlainText(oContent)
+	{
+		if (oContent === undefined || oContent === null)
+			return "";
+
+		if (Array.isArray(oContent))
+		{
+			let strText = "";
+			for (let i = 0; i < oContent.length; i++)
+			{
+				let strPart = GetPlainText(oContent[i]);
+				if (strPart === undefined)
+					return undefined;
+				strText += strPart;
+			}
+			return strText;
+		}
+
+		let isText = oContent.type === Struc.char
+			|| oContent.type === Struc.number
+			|| oContent.type === Struc.other
+			|| oContent.type === Struc.space;
+
+		if (isText && typeof oContent.value === "string")
+			return oContent.value;
+	}
 	CLaTeXParser.prototype.IsUnderOverSet = function ()
 	{
 		return this.oLookahead.data ===  "\\underset"
@@ -857,7 +897,8 @@
 	{
 		return this.oLookahead.class === Literals.func.id || this.oLookahead.class === Literals.nary.id
 	};
-	CLaTeXParser.prototype.GetFuncLiteral = function (oFunc)
+	// oOperator: from \operatorname, {name: the name's content, isLimits: starred}
+	CLaTeXParser.prototype.GetFuncLiteral = function (oFunc, oOperator)
 	{
 		let oFuncContent			= oFunc ? oFunc : this.EatToken(this.oLookahead.class);
 		let oPr						= oFuncContent.style;
@@ -889,7 +930,19 @@
 
 		this.SkipOneSpace();
 
-		if (oFuncContent.class === Literals.nary.id)
+		if (oOperator)
+		{
+			let isLimit = oOperator.isLimits
+				&& (this.IsSubSup() || this.IsGetBelowAboveLiteral() || this.oLookahead.data === '\\limits');
+
+			return {
+				type: isLimit ? Struc.func_lim : Struc.func,
+				value: oOperator.name,
+				style: oPr,
+				third: oThirdContent
+			}
+		}
+		else if (oFuncContent.class === Literals.nary.id)
 		{
 			if(AscMath.MathLiterals.func.IsLaTeXIncludeLimit(name) && !isNoLimits)
 			{
