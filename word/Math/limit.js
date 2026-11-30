@@ -349,12 +349,30 @@ CLimit.prototype.GetTextOfElement = function(oMathText)
 
 	if (oMathText.IsLaTeX())
 	{
-		oMathText.ResetGlobalStyle();
-		oMathText.Add(oFuncName, false);
-		oMathText.AddText(new AscMath.MathText((this.Pr.type == 1) ? "\\above" : "\\below", oMathText.GetStyleFromFirst()));
-		oMathText.SetNotGetStyleFromFirst();
-		// check when word fix bug, for now always wrap
-		oMathText.Add(oArgument, true, 2);
+		// \below and \above are not LaTeX. Under a function name (\lim, \max,
+		// \operatorname*) a limit is LaTeX's _ or ^, which reads back as this
+		// same limit; on any other base it is \underset or \overset.
+		let oParentContent	= this.Parent;
+		let isFuncName		= oParentContent
+			&& oParentContent.Parent instanceof CMathFunc
+			&& oParentContent.Parent.getFName() === oParentContent;
+
+		if (isFuncName)
+		{
+			oMathText.ResetGlobalStyle();
+			oMathText.Add(oFuncName, false);
+			oMathText.AddText(new AscMath.MathText((this.Pr.type == 1) ? "^" : "_", oMathText.GetStyleFromFirst()));
+			oMathText.SetNotGetStyleFromFirst();
+			// check when word fix bug, for now always wrap
+			oMathText.Add(oArgument, true, 2);
+		}
+		else
+		{
+			oMathText.SetGlobalStyle(oFuncName);
+			oMathText.AddText(new AscMath.MathText((this.Pr.type == 1) ? "\\overset" : "\\underset", oFuncName));
+			oMathText.Add(oArgument, true, 2);
+			oMathText.Add(oFuncName, true, 2);
+		}
 	}
 	else
 	{
