@@ -1717,6 +1717,25 @@
 		text:			new TokenText()
 	};
 
+	// The token tables are plain objects, so looking up a word typed in an
+	// equation also found Object.prototype's members: "constructor",
+	// "toString" and "valueOf" matched as tokens and the word disappeared.
+	// Without a prototype, a table answers only for its own entries.
+	(function ()
+	{
+		const arrTables = ["LaTeX", "Unicode", "LaTeXSpecial", "UnicodeWords"];
+		for (let strToken in MathLiterals)
+		{
+			for (let i = 0; i < arrTables.length; i++)
+			{
+				let oTable = MathLiterals[strToken][arrTables[i]];
+				if (oTable && typeof oTable === "object")
+					Object.setPrototypeOf(oTable, null);
+			}
+		}
+		Object.setPrototypeOf(UnicodeWordList, null);
+	})();
+
 	// The array defines the sequence in which the tokens are checked by the lexer
 	// the higher an element is, the lower its priority
 	const arrTokensCheckerList = [
