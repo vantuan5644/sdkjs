@@ -5251,7 +5251,10 @@
 				&& oContent instanceof MathText
 				&& oLast.IsAdditionalDataEqual(oContent.additionalMathData))
 			{
+				if (this.LaTeX && IsLaTeXCommandThenLetter(GetLastPieceOfMathText(oLast), oContent.text))
+					oLast.text += " ";
 				oLast.text += oContent.text;
+				oLast.LastPiece = GetLastPieceOfMathText(oContent);
 				return this.AddPosition(this.nPos - nPosCopy);
 			}
 		}
@@ -5454,25 +5457,83 @@
 	{
 		this.nPos++;
 	};
+	// In LaTeX, a command written right before a letter needs a space between
+	// them, or the two read as one name: \quad then b gave \quadb, and \lVert
+	// then x gave \lVertx, which LaTeX does not know. Only a command that was
+	// added whole counts (a writer's \right\rVert, or U+2003 written as
+	// \quad): LaTeX typed into the equation is read one character at a time,
+	// and its letters must stay together.
+	function IsLaTeXCommandThenLetter(strLastPiece, strNext)
+	{
+		return typeof strLastPiece === "string"
+			&& typeof strNext === "string"
+			&& /^\\[a-zA-Z]+$|[^\\]\\[a-zA-Z]+$/.test(strLastPiece)
+			&& /^[a-zA-Z]/.test(strNext);
+	}
+	// The last piece appended to a MathText, while its text still ends with it.
+	function GetLastPieceOfMathText(oText)
+	{
+		if (!(oText instanceof MathText) || typeof oText.text !== "string" || typeof oText.LastPiece !== "string")
+			return "";
+		let strPiece = oText.LastPiece;
+		if (strPiece === "" || oText.text.slice(-strPiece.length) !== strPiece)
+			return "";
+		return strPiece;
+	}
+	MathTextAndStyles.prototype.GetLastPiece = function ()
+	{
+		for (let i = this.arr.length - 1; i >= 0; i--)
+		{
+			let oCurrent = this.arr[i];
+			if (oCurrent instanceof MathTextAndStyles)
+			{
+				if (oCurrent.GetText() !== "")
+					return oCurrent.GetLastPiece();
+			}
+			else if (oCurrent instanceof MathText)
+			{
+				if (oCurrent.text)
+					return GetLastPieceOfMathText(oCurrent);
+			}
+			else if (typeof oCurrent === "string" && oCurrent !== "")
+			{
+				return oCurrent;
+			}
+		}
+		return "";
+	};
 	MathTextAndStyles.prototype.GetText = function()
 	{
-		let strOutput = "";
+		let strOutput		= "";
+		let strLastPiece	= "";
 
 		for (let nCounter = 0; nCounter < this.arr.length; nCounter++)
 		{
 			let oCurrentElement = this.arr[nCounter];
+			let strText;
+			let strPiece;
 			if (oCurrentElement instanceof MathText)
 			{
-				strOutput += oCurrentElement.GetText();
+				strText		= oCurrentElement.GetText();
+				strPiece	= GetLastPieceOfMathText(oCurrentElement);
 			}
 			else if (oCurrentElement instanceof MathTextAndStyles)
 			{
-				strOutput += oCurrentElement.GetText();
+				strText		= oCurrentElement.GetText();
+				strPiece	= strText ? oCurrentElement.GetLastPiece() : "";
 			}
 			else
 			{
-				strOutput += oCurrentElement;
+				strText		= oCurrentElement;
+				strPiece	= oCurrentElement;
 			}
+
+			if (this.LaTeX && IsLaTeXCommandThenLetter(strLastPiece, strText))
+				strOutput += " ";
+
+			strOutput += strText;
+			if (typeof strText === "string" && strText !== "")
+				strLastPiece = strPiece;
 		}
 
 		return strOutput;
@@ -5519,6 +5580,20 @@
 		}
 		Flat(this.arr);
 
+		if (this.LaTeX)
+		{
+			let strLastPiece = "";
+			for (let i = 0; i < arrData.length; i++)
+			{
+				let strText = arrData[i].text;
+				if (typeof strText !== "string" || strText === "")
+					continue;
+				if (IsLaTeXCommandThenLetter(strLastPiece, strText))
+					arrData[i].text = " " + strText;
+				strLastPiece = GetLastPieceOfMathText(arrData[i]);
+			}
+		}
+
 		for (let i = 0; i < arrData.length; i++)
 		{
 			let oCurrentText = arrData[i];
@@ -5527,6 +5602,7 @@
 				let oNextText = arrData[nNext];
 				if (oCurrentText.IsAdditionalDataEqual(oNextText.GetAdditionalData())){
 					oCurrentText.text += oNextText.text;
+					oCurrentText.LastPiece = GetLastPieceOfMathText(oNextText);
 
 					arrData.splice(nNext, 1);
 					nNext--;
@@ -5934,6 +6010,7 @@
 	function MathText(str, oContent, isCtrPr)
 	{
 		this.text				= str;
+		this.LastPiece			= str; // see IsLaTeXCommandThenLetter
 		this.additionalMathData	= new MathTextAdditionalData;
 
 		if (oContent instanceof MathTextAdditionalData)
